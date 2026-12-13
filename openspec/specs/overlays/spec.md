@@ -225,3 +225,29 @@ Every configurable behaviour of the modal SHALL be its own opt-in prop with a ne
 #### Scenario: Close button keeps dismissal
 - **WHEN** a `Modal` has a `ModalContent` with `closeButton` and `closeLabel`, and no other props
 - **THEN** Escape, outside press and swipe still close it
+
+### Requirement: An open select list is dismissed before the modal
+While a select list is open inside `ModalContent`, Escape or a press outside the list SHALL close only the list. The modal MUST stay open, whatever `closeOnEscape`, `closeOnOutsidePress` and `modal` are. Once the list is closed, the modal's dismissal props apply as before. The consumer's `onEscapeKeyDown` and `onInteractOutside` MUST still be called, and their `preventDefault()` keeps its meaning.
+
+#### Scenario: Escape
+- **WHEN** a select list is open inside a modal and the user presses Escape twice
+- **THEN** the first press closes only the list and the second closes the modal
+
+#### Scenario: Press on the overlay
+- **WHEN** a select list is open inside a modal and the user presses the overlay twice, with a mouse or by touch
+- **THEN** the first press closes only the list and the second closes the modal
+
+#### Scenario: Dismissal turned off
+- **WHEN** a modal has `closeOnEscape={false}` and the user presses Escape with a select list open
+- **THEN** the list closes and the modal stays open
+
+#### Scenario: Nested modal
+- **WHEN** a select list is open inside a nested modal and the user presses Escape
+- **THEN** only the list closes, and both modals stay open
+
+### Requirement: Toasts over a modal
+A pointer press or focus move inside the toaster SHALL NOT dismiss a `Modal`, whatever `closeOnOutsidePress` is, and a toast SHALL stay clickable while a modal dialog is open.
+
+#### Scenario: Press a toast action over a modal
+- **WHEN** an open `Modal` has a toast above it and the toast's action is pressed
+- **THEN** the action runs and the modal stays open

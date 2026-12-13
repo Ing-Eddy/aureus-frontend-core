@@ -2,6 +2,7 @@ import type { Dialog as DialogPrimitive } from "radix-ui";
 import { isInsideToaster } from "@/internal/utils/helpers";
 import type { ModalContentProps } from "../types";
 import type { ModalContextValue } from "./use-modal";
+import type { ModalPopups } from "./use-modal-popups";
 
 /** The event of `onInteractOutside` (a press or focus). */
 type InteractOutsideEvent = Parameters<
@@ -23,6 +24,7 @@ const FOCUS_OUTSIDE = "dismissableLayer.focusOutside";
  *   `onOpenChange` reports it.
  * - When the drawer cannot (`closeOnSwipe={false}` makes Vaul ignore every close request, and a
  *   non-modal Vaul drawer ignores outside presses), the modal closes itself through `open`.
+ * - While a popup of the panel's content is open, Escape and outside presses are the popup's.
  */
 export function useModalDismiss(
   context: ModalContextValue,
@@ -30,6 +32,7 @@ export function useModalDismiss(
     onEscapeKeyDown,
     onInteractOutside,
   }: Pick<ModalContentProps, "onEscapeKeyDown" | "onInteractOutside">,
+  popups: Pick<ModalPopups, "isOpen" | "wasOpenAtPress">,
 ) {
   const { mode, modal, closeOnEscape, closeOnOutsidePress, closeOnSwipe, setOpen, reasonRef } =
     context;
@@ -40,6 +43,11 @@ export function useModalDismiss(
   const handleEscapeKeyDown = (event: KeyboardEvent) => {
     onEscapeKeyDown?.(event);
     if (event.defaultPrevented) return;
+    // The modal is asked first, so the popup is still open: this Escape closes only the popup.
+    if (popups.isOpen()) {
+      event.preventDefault();
+      return;
+    }
     if (!closeOnEscape) {
       event.preventDefault();
       return;
@@ -63,6 +71,11 @@ export function useModalDismiss(
     const target = event.target as Node | null;
     // The trigger toggles the modal itself; closing here would reopen it on click.
     if (target && context.triggerRef.current?.contains(target)) {
+      event.preventDefault();
+      return;
+    }
+    // This press closed a popup of the panel; the next one is the modal's.
+    if (event.type !== FOCUS_OUTSIDE && popups.wasOpenAtPress()) {
       event.preventDefault();
       return;
     }

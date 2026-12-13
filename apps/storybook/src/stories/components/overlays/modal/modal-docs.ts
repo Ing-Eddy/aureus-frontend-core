@@ -81,6 +81,7 @@ export const docs = defineComponentDocs({
     "ForcedModes",
     "Responsive",
     "WithForm",
+    "WithSelect",
     "Controlled",
     "DismissOptions",
     "LongContent",
@@ -92,6 +93,7 @@ export const docs = defineComponentDocs({
   ],
   keyboard: ["Enter / Space", "Tab", "Shift + Tab", "Escape"],
   links: [
+    { label: "Guide: Selects in a modal", href: "?path=/docs/guides-fields-controls--docs" },
     { label: "Dialog (shadcn)", href: "?path=/docs/shadcn-overlays-dialog--docs" },
     { label: "Drawer (shadcn)", href: "?path=/docs/shadcn-overlays-drawer--docs" },
     { label: "Radix Dialog", href: "https://www.radix-ui.com/primitives/docs/components/dialog" },
@@ -113,6 +115,7 @@ export const docs = defineComponentDocs({
       "For a confirmation that must be answered: use AlertDialog, which has the `alertdialog` role and no outside dismissal.",
       "For a side panel on desktop, such as navigation or filters next to the content: use Sheet.",
       "For non-blocking messages: use a toast or an inline Alert.",
+      "For a select inside a popover inside a modal: a popover that extends below the select covers its list. Put the select directly in the panel.",
     ],
     anatomy: {
       Modal:
@@ -224,6 +227,8 @@ export const docs = defineComponentDocs({
         "A react-hook-form form with a zod schema inside the panel: `useModal().close()` closes it after a valid submit, `lockModeWhileOpen` keeps the typed text if the viewport changes, outside presses are ignored once the form is dirty, and `onOpenChangeComplete` resets it after closing.",
       Controlled:
         "The page owns `open` and shows the reason of the last change from `onOpenChange`.",
+      WithSelect:
+        "A `SelectField` and two `SelectControl`s (chips and searchable) in a form, as a dialog and as a drawer. They need no extra setup.",
       DismissOptions:
         "`closeOnEscape`, `closeOnOutsidePress` and `closeOnSwipe` turned off: only the buttons close it.",
       LongContent:
@@ -243,7 +248,7 @@ export const docs = defineComponentDocs({
       Tab: "Moves focus to the next element inside the panel; focus stays inside while it is open.",
       "Shift + Tab": "Moves focus to the previous element inside the panel.",
       Escape:
-        "Closes the modal (unless `closeOnEscape` is off) and returns focus to the trigger. With nested modals, only the top one closes.",
+        "Closes the modal (unless `closeOnEscape` is off) and returns focus to the trigger. With nested modals, only the top one closes. With a select list open, it closes only the list.",
     },
     aria: [
       'The panel has `role="dialog"` and `aria-modal`, is named by `ModalTitle` and described by `ModalDescription`. Without a description it has no `aria-describedby`.',
@@ -252,12 +257,14 @@ export const docs = defineComponentDocs({
       "Focus moves inside on open (to `initialFocusRef` when given) and returns to `returnFocusRef`, the trigger, or the element focused before opening.",
       "When the viewport crosses the breakpoint while the modal is open, the panel is replaced and focus moves to the new one. Use `lockModeWhileOpen` to avoid it during a form.",
       "With `modal={false}` the dialog leaves the page fully usable. In drawer mode, Vaul still hides the page from assistive technology and keeps keyboard focus in the drawer; only pointer input reaches the page.",
+      "A `SelectField` or `SelectControl` inside the panel renders its list within it, so the list is part of the modal for the keyboard, the pointer and screen readers. While a list is open, Escape and a press outside it close only the list; the next one is the modal's.",
     ],
     theming: [
       "The panel uses shadcn's dialog and drawer tokens (`popover`, `muted`, `ring`) and radius.",
       "Target `[data-slot=modal-content]` with `[data-mode=dialog]` or `[data-mode=drawer]`, and `data-size`, to style one presentation.",
       "Each section has `className` and a `data-slot` (`modal-header`, `modal-body`, `modal-footer`, `modal-title`, `modal-description`, `modal-handle`, `modal-overlay`).",
       "Animations are removed under `prefers-reduced-motion`.",
+      "Select lists are rendered inside the panel: a class that clips it, such as `overflow-hidden`, also clips the lists.",
     ],
   },
   es: {
@@ -272,6 +279,7 @@ export const docs = defineComponentDocs({
       "Para una confirmación que hay que responder: usa AlertDialog, que tiene el rol `alertdialog` y no se cierra al pulsar fuera.",
       "Para un panel lateral en escritorio, como navegación o filtros junto al contenido: usa Sheet.",
       "Para mensajes que no bloquean: usa un toast o un Alert en línea.",
+      "Para un select dentro de un popover dentro de un modal: un popover que se extienda por debajo del select tapa su lista. Pon el select directamente en el panel.",
     ],
     anatomy: {
       Modal:
@@ -383,6 +391,8 @@ export const docs = defineComponentDocs({
         "Un formulario de react-hook-form con un schema de zod dentro del panel: `useModal().close()` lo cierra tras un envío válido, `lockModeWhileOpen` conserva lo escrito si cambia la pantalla, las pulsaciones fuera se ignoran cuando el formulario tiene cambios y `onOpenChangeComplete` lo reinicia al cerrar.",
       Controlled:
         "La página controla `open` y muestra el motivo del último cambio que da `onOpenChange`.",
+      WithSelect:
+        "Un `SelectField` y dos `SelectControl` (chips y con búsqueda) en un formulario, como diálogo y como drawer. No necesitan configuración.",
       DismissOptions:
         "`closeOnEscape`, `closeOnOutsidePress` y `closeOnSwipe` desactivados: solo lo cierran los botones.",
       LongContent:
@@ -402,7 +412,7 @@ export const docs = defineComponentDocs({
       Tab: "Mueve el foco al siguiente elemento del panel; el foco no sale mientras está abierto.",
       "Shift + Tab": "Mueve el foco al elemento anterior del panel.",
       Escape:
-        "Cierra el modal (salvo con `closeOnEscape` desactivado) y devuelve el foco al trigger. Con modales anidados, solo se cierra el de arriba.",
+        "Cierra el modal (salvo con `closeOnEscape` desactivado) y devuelve el foco al trigger. Con modales anidados, solo se cierra el de arriba. Con la lista de un select abierta, cierra solo la lista.",
     },
     aria: [
       'El panel tiene `role="dialog"` y `aria-modal`, lo nombra `ModalTitle` y lo describe `ModalDescription`. Sin descripción no tiene `aria-describedby`.',
@@ -411,12 +421,14 @@ export const docs = defineComponentDocs({
       "El foco entra al abrir (a `initialFocusRef` si se da) y vuelve a `returnFocusRef`, al trigger o al elemento que tenía el foco antes de abrir.",
       "Si la pantalla cruza el breakpoint con el modal abierto, el panel se reemplaza y el foco pasa al nuevo. Usa `lockModeWhileOpen` para evitarlo durante un formulario.",
       "Con `modal={false}` el diálogo deja la página totalmente usable. En modo drawer, Vaul sigue ocultando la página a las tecnologías de asistencia y mantiene el foco del teclado en el drawer; solo el puntero llega a la página.",
+      "Un `SelectField` o `SelectControl` dentro del panel dibuja su lista dentro de él, así la lista forma parte del modal para el teclado, el puntero y los lectores de pantalla. Con una lista abierta, Escape y pulsar fuera de ella cierran solo la lista; lo siguiente ya es del modal.",
     ],
     theming: [
       "El panel usa los tokens del diálogo y del drawer de shadcn (`popover`, `muted`, `ring`) y su radio.",
       "Apunta a `[data-slot=modal-content]` con `[data-mode=dialog]` o `[data-mode=drawer]`, y `data-size`, para dar estilo a una presentación.",
       "Cada sección tiene `className` y un `data-slot` (`modal-header`, `modal-body`, `modal-footer`, `modal-title`, `modal-description`, `modal-handle`, `modal-overlay`).",
       "Las animaciones se quitan con `prefers-reduced-motion`.",
+      "Las listas de los selects se dibujan dentro del panel: una clase que lo recorte, como `overflow-hidden`, también recorta las listas.",
     ],
   },
 });

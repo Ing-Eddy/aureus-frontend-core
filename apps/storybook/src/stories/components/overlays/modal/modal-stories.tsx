@@ -18,8 +18,11 @@ import {
   ModalTrigger,
   useModal,
 } from "@aureus-core/ui/components/modal";
+import { SelectControl } from "@aureus-core/ui/components/select-control";
+import { SelectField } from "@aureus-core/ui/components/select-field";
 import { TextControl } from "@aureus-core/ui/components/text-control";
 import { Button } from "@aureus-core/ui/shadcn/button";
+import { colors, countries, currencies } from "@fixtures/select-options";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { expectClosed, expectFocusTrapped, screen } from "@sb/testing/overlay";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -656,5 +659,157 @@ export const UseModalHook: Story = {
     );
     await userEvent.click(screen().getByRole("button", { name: "Close from a child" }));
     await expectClosed();
+  },
+};
+
+type Preferences = { colors: string[]; currency: string | null };
+
+/**
+ * Select fields inside a modal need no extra setup: the list is rendered within the panel. A
+ * `SelectField`, a multiple `SelectControl` with chips and a searchable one, in a submitted form.
+ */
+function PreferencesModal({
+  mode,
+  onSave,
+}: {
+  mode: ModalMode;
+  onSave: (values: Preferences) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const form = useForm<Preferences>({ defaultValues: { colors: [], currency: null } });
+  return (
+    <Modal mode={mode} open={open} onOpenChange={(next) => setOpen(next)}>
+      <ModalTrigger asChild>
+        <Button variant="outline">Preferences in a {mode}</Button>
+      </ModalTrigger>
+      <ModalContent closeButton closeLabel="Close">
+        <ModalHeader>
+          <ModalTitle>Preferences</ModalTitle>
+          <ModalDescription>Every list opens above the panel.</ModalDescription>
+        </ModalHeader>
+        <FormProvider {...form}>
+          <form
+            noValidate
+            className="contents"
+            onSubmit={form.handleSubmit((values) => {
+              onSave(values);
+              setOpen(false);
+            })}
+          >
+            <ModalBody className="flex flex-col gap-4">
+              <SelectField label="Country" options={countries} />
+              <SelectControl
+                name="colors"
+                label="Colors"
+                options={colors}
+                multiple
+                multipleDisplay="chips"
+                removeChipLabel={(option) => `Remove ${option.label}`}
+              />
+              <SelectControl
+                name="currency"
+                label="Currency"
+                options={currencies}
+                searchable
+                searchLabel="Search currencies"
+              />
+            </ModalBody>
+            <ModalFooter>
+              <Button type="submit">Save</Button>
+            </ModalFooter>
+          </form>
+        </FormProvider>
+      </ModalContent>
+    </Modal>
+  );
+}
+
+const onSavePreferences = fn();
+
+/** The field's button. A searchable list adds a second combobox, its search box. */
+const selectButton = (label: string) =>
+  screen().getByRole("combobox", { name: new RegExp(`^${label}`) });
+
+/** Real hit testing: nothing may be above the element, and it must be inside the viewport. */
+const expectReachable = (element: HTMLElement) =>
+  waitFor(
+    () => {
+      const { left, top, bottom, width, height } = element.getBoundingClientRect();
+      const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+      expect(element.contains(hit)).toBe(true);
+      expect(bottom).toBeLessThanOrEqual(window.innerHeight + 1);
+    },
+    // Vaul's entry animation ignores reduced motion.
+    { timeout: 3000 },
+  );
+
+/** Opens a field's list and returns the option, once the pointer can reach it. */
+async function openAndFind(label: string, option: RegExp) {
+  await userEvent.click(selectButton(label));
+  const element = await screen().findByRole("option", { name: option });
+  await expectReachable(element);
+  return element;
+}
+
+const expectListClosed = (label: string) =>
+  waitFor(() => expect(selectButton(label)).toHaveAttribute("aria-expanded", "false"));
+
+export const WithSelect: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-2">
+      {(["dialog", "drawer"] as const).map((mode) => (
+        <PreferencesModal key={mode} mode={mode} onSave={onSavePreferences} />
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    for (const mode of ["dialog", "drawer"] as const) {
+      onSavePreferences.mockClear();
+      const trigger = canvas.getByRole("button", { name: `Preferences in a ${mode}` });
+      await userEvent.click(trigger);
+      const panel = await findPanel("Preferences");
+
+      await userEvent.click(await openAndFind("Country", /Francia/));
+      await expectListClosed("Country");
+      await expect(selectButton("Country")).toHaveTextContent("Francia");
+
+      // A multiple select stays open; the first Escape closes only the list.
+      await userEvent.click(await openAndFind("Colors", /Rojo/));
+      await userEvent.click(screen().getByRole("option", { name: /Azul/ }));
+      await userEvent.keyboard("{Escape}");
+      await expectListClosed("Colors");
+      await expect(panel).toBeInTheDocument();
+
+      // So does the first press on the overlay.
+      await openAndFind("Colors", /Verde/);
+      const overlay = document.querySelector<HTMLElement>("[data-slot=modal-overlay]");
+      await expect(overlay).not.toBeNull();
+      if (overlay) await userEvent.click(overlay, { pointerEventsCheck: 0 });
+      await expectListClosed("Colors");
+      await expect(panel).toBeInTheDocument();
+
+      await userEvent.click(selectButton("Currency"));
+      await userEvent.type(
+        await screen().findByRole("combobox", { name: "Search currencies" }),
+        "eur",
+      );
+      const euro = await screen().findByRole("option", { name: /Euro/ });
+      await expectReachable(euro);
+      await userEvent.click(euro);
+      await expectListClosed("Currency");
+
+      await userEvent.click(screen().getByRole("button", { name: "Save" }));
+      await expectClosed();
+      await expect(onSavePreferences).toHaveBeenCalledWith({
+        colors: ["red", "blue"],
+        currency: "EUR",
+      });
+
+      // With the list closed, Escape is the modal's again.
+      await userEvent.click(trigger);
+      await findPanel("Preferences");
+      await userEvent.keyboard("{Escape}");
+      await expectClosed();
+    }
   },
 };

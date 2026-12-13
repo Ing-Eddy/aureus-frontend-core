@@ -16,6 +16,7 @@ export {
   useMissingTexts,
 } from "./use-missing-texts";
 export { useObjectUrls } from "./use-object-urls";
+export { PortalContainerContext, usePortalContainer } from "./use-portal-container";
 export { useRequiredFormContext } from "./use-required-form-context";
 export type { UseToggleValueOptions } from "./use-toggle-value";
 export { useToggleValue } from "./use-toggle-value";

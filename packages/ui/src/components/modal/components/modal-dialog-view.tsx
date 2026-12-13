@@ -1,5 +1,6 @@
 import { Dialog as DialogPrimitive } from "radix-ui";
 import type { RefObject } from "react";
+import { PortalContainerContext } from "@/internal/hooks";
 import { cn } from "@/shadcn/lib/utils";
 import { Dialog, DialogOverlay, DialogPortal } from "@/shadcn/ui/dialog";
 import { type ModalContextValue, ModalPanelContext, useModalPanel } from "../hooks";
@@ -7,6 +8,7 @@ import type { ModalContentProps } from "../types";
 import { dialogContentClassName, dialogSizeClassNames } from "../utils";
 import { ModalCloseButton } from "./modal-close-button";
 import { ModalPanelLifecycle } from "./modal-panel-lifecycle";
+import { ModalPortalContainer } from "./modal-portal-container";
 
 /** What `ModalContent` gives either presentation. */
 export interface ModalViewProps {
@@ -30,10 +32,13 @@ export function ModalDialogView({ context, props, titleWarned }: ModalViewProps)
           className={cn(dialogContentClassName, dialogSizeClassNames[panel.size], panel.className)}
         >
           <ModalPanelContext.Provider value={panel.panelValue}>
-            {panel.children}
+            <PortalContainerContext.Provider value={panel.popups.container}>
+              {panel.children}
+            </PortalContainerContext.Provider>
             {panel.closeButton ? (
               <ModalCloseButton label={panel.closeLabel} className={panel.closeButtonClassName} />
             ) : null}
+            <ModalPortalContainer ref={panel.popups.setContainer} />
             <ModalPanelLifecycle
               panelRef={panel.panelRef}
               titleCount={panel.titleCount}

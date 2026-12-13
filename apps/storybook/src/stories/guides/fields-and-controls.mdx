@@ -213,6 +213,101 @@ import { SelectField } from "@aureus-core/ui/components/select-field";
 - **Search inside the list.** `searchable` adds a search box at the top of the popup; local filtering ignores case and accents. For server search pass `filter={false}`, load the options in `onSearchChange` and set `optionsLoading`.
 - **Opt-in extras.** Groups (`group`), descriptions, disabled options, `maxSelected`, `selectAll` and `creatable`, each independent of the others.
 
+### Inside a modal
+
+`SelectField` and `SelectControl` work inside a `Modal` with no extra setup: there is no prop to pass and no container to create. The list is rendered within the panel, so:
+
+- it takes the mouse, touch, the keyboard and the wheel, in the dialog and in the drawer;
+- while it is open, Escape and a press outside it close only the list, so a half-filled form is not lost;
+- dragging inside it scrolls it and never drags the drawer.
+
+Step by step:
+
+1. Compose the modal: `Modal`, `ModalTrigger` and `ModalContent` with a `ModalTitle`.
+2. Put the select in `ModalBody`, as anywhere else.
+3. Pass the texts its features need (`removeChipLabel`, `searchLabel`, …), in your language.
+4. In a form, use `SelectControl` inside a `FormProvider` and close with `useModal().close()` after a valid submit.
+
+**A. A single choice**
+
+```tsx
+<Modal>
+  <ModalTrigger>{t("profile.edit")}</ModalTrigger>
+  <ModalContent closeButton closeLabel={t("common.close")}>
+    <ModalTitle>{t("profile.title")}</ModalTitle>
+    <ModalBody>
+      <SelectField label={t("profile.country")} options={countries} />
+    </ModalBody>
+  </ModalContent>
+</Modal>
+```
+
+**B. A form with a schema**
+
+```tsx
+function useRolesSchema() {
+  const { t } = useTranslation();
+  return useMemo(() => z.object({ roles: z.array(z.string()).min(1, t("roles.required")) }), [t]);
+}
+
+/** Inside `ModalContent`, so `useModal` finds its modal. */
+function RolesForm({ roles, onSave }: RolesFormProps) {
+  const { t } = useTranslation();
+  const { close } = useModal();
+  const form = useForm({ resolver: zodResolver(useRolesSchema()), defaultValues: { roles: [] } });
+
+  return (
+    <FormProvider {...form}>
+      <form
+        noValidate
+        className="contents"
+        onSubmit={form.handleSubmit(async (values) => {
+          await onSave(values);
+          close();
+        })}
+      >
+        <ModalBody>
+          <SelectControl
+            name="roles"
+            label={t("roles.label")}
+            options={roles}
+            multiple
+            multipleDisplay="chips"
+            removeChipLabel={(option) => t("common.remove", { name: option.label })}
+          />
+        </ModalBody>
+        <ModalFooter>
+          <Button type="submit">{t("common.save")}</Button>
+        </ModalFooter>
+      </form>
+    </FormProvider>
+  );
+}
+```
+
+**C. A long, searchable list in a drawer**
+
+```tsx
+<ModalContent>
+  <ModalTitle>{t("branch.title")}</ModalTitle>
+  <ModalBody>
+    <SelectField
+      label={t("branch.label")}
+      options={branches}
+      searchable
+      searchLabel={t("common.search")}
+      noResultsMessage={t("common.noResults")}
+    />
+  </ModalBody>
+</ModalContent>
+```
+
+Limits:
+
+- A select inside a popover inside a modal: a popover that extends below the select covers its list.
+- A `ModalContent` class that clips, such as `overflow-hidden`, also clips the list.
+- This applies to `SelectField` and `SelectControl`, not to the raw `shadcn/select` and `shadcn/combobox`.
+
 ## Checkbox
 
 ```tsx
@@ -700,6 +795,101 @@ import { SelectField } from "@aureus-core/ui/components/select-field";
 - **Simple o múltiple.** El valor es `string | null`, o `string[]` con `multiple`. Con `multiple`, `multipleDisplay` es obligatorio: `"chips"` (etiquetas removibles; el campo crece) o `"summary"` (una línea que escribes en `renderSummary`).
 - **Búsqueda dentro de la lista.** `searchable` añade un buscador arriba del desplegable; el filtrado local ignora mayúsculas y acentos. Para buscar en servidor pasa `filter={false}`, carga las opciones en `onSearchChange` y activa `optionsLoading`.
 - **Extras opcionales.** Grupos (`group`), descripciones, opciones deshabilitadas, `maxSelected`, `selectAll` y `creatable`, cada uno independiente de los demás.
+
+### Dentro de un modal
+
+`SelectField` y `SelectControl` funcionan dentro de un `Modal` sin configuración: no hay que pasar ninguna prop ni crear un contenedor. La lista se dibuja dentro del panel, así que:
+
+- responde al ratón, al tacto, al teclado y a la rueda, en el diálogo y en el drawer;
+- mientras está abierta, Escape y pulsar fuera cierran solo la lista, así no se pierde un formulario a medias;
+- arrastrar dentro de ella la desplaza y nunca arrastra el drawer.
+
+Paso a paso:
+
+1. Compón el modal: `Modal`, `ModalTrigger` y `ModalContent` con un `ModalTitle`.
+2. Pon el select en `ModalBody`, como en cualquier otro sitio.
+3. Pasa los textos que piden sus funciones (`removeChipLabel`, `searchLabel`, …), en tu idioma.
+4. En un formulario, usa `SelectControl` dentro de un `FormProvider` y cierra con `useModal().close()` tras un envío válido.
+
+**A. Una sola opción**
+
+```tsx
+<Modal>
+  <ModalTrigger>{t("profile.edit")}</ModalTrigger>
+  <ModalContent closeButton closeLabel={t("common.close")}>
+    <ModalTitle>{t("profile.title")}</ModalTitle>
+    <ModalBody>
+      <SelectField label={t("profile.country")} options={countries} />
+    </ModalBody>
+  </ModalContent>
+</Modal>
+```
+
+**B. Un formulario con schema**
+
+```tsx
+function useRolesSchema() {
+  const { t } = useTranslation();
+  return useMemo(() => z.object({ roles: z.array(z.string()).min(1, t("roles.required")) }), [t]);
+}
+
+/** Dentro de `ModalContent`, para que `useModal` encuentre su modal. */
+function RolesForm({ roles, onSave }: RolesFormProps) {
+  const { t } = useTranslation();
+  const { close } = useModal();
+  const form = useForm({ resolver: zodResolver(useRolesSchema()), defaultValues: { roles: [] } });
+
+  return (
+    <FormProvider {...form}>
+      <form
+        noValidate
+        className="contents"
+        onSubmit={form.handleSubmit(async (values) => {
+          await onSave(values);
+          close();
+        })}
+      >
+        <ModalBody>
+          <SelectControl
+            name="roles"
+            label={t("roles.label")}
+            options={roles}
+            multiple
+            multipleDisplay="chips"
+            removeChipLabel={(option) => t("common.remove", { name: option.label })}
+          />
+        </ModalBody>
+        <ModalFooter>
+          <Button type="submit">{t("common.save")}</Button>
+        </ModalFooter>
+      </form>
+    </FormProvider>
+  );
+}
+```
+
+**C. Una lista larga con búsqueda en un drawer**
+
+```tsx
+<ModalContent>
+  <ModalTitle>{t("branch.title")}</ModalTitle>
+  <ModalBody>
+    <SelectField
+      label={t("branch.label")}
+      options={branches}
+      searchable
+      searchLabel={t("common.search")}
+      noResultsMessage={t("common.noResults")}
+    />
+  </ModalBody>
+</ModalContent>
+```
+
+Límites:
+
+- Un select dentro de un popover dentro de un modal: un popover que se extienda por debajo del select tapa su lista.
+- Una clase de `ModalContent` que recorte, como `overflow-hidden`, también recorta la lista.
+- Esto vale para `SelectField` y `SelectControl`, no para `shadcn/select` y `shadcn/combobox` usados directamente.
 
 ## Checkbox
 

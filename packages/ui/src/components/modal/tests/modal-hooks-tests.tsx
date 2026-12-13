@@ -41,10 +41,25 @@ const outsideEvent = (
   return event as never;
 };
 
+const noPopup = { isOpen: () => false, wasOpenAtPress: () => false };
+
 describe("useModalDismiss", () => {
+  it("leaves Escape and the press that closed a popup to the popup", () => {
+    const context = fakeContext({ mode: "drawer", closeOnSwipe: false });
+    const popup = { isOpen: () => true, wasOpenAtPress: () => true };
+    const { result } = renderHook(() => useModalDismiss(context, {}, popup));
+    const escapeEvent = keyEvent();
+    result.current.onEscapeKeyDown(escapeEvent);
+    const outside = outsideEvent();
+    result.current.onPointerDownOutside(outside);
+    expect(escapeEvent.defaultPrevented).toBe(true);
+    expect((outside as Event).defaultPrevented).toBe(true);
+    expect(context.setOpen).not.toHaveBeenCalled();
+  });
+
   it("records the reason the primitive reports, then clears it", () => {
     const context = fakeContext();
-    const { result } = renderHook(() => useModalDismiss(context, {}));
+    const { result } = renderHook(() => useModalDismiss(context, {}, noPopup));
     result.current.onEscapeKeyDown(keyEvent());
     expect(context.reasonRef.current).toBe("escape-key");
 
@@ -55,14 +70,14 @@ describe("useModalDismiss", () => {
 
   it("reports an unrecorded drawer close as a swipe", () => {
     const context = fakeContext({ mode: "drawer" });
-    const { result } = renderHook(() => useModalDismiss(context, {}));
+    const { result } = renderHook(() => useModalDismiss(context, {}, noPopup));
     result.current.onPrimitiveOpenChange(false);
     expect(context.setOpen).toHaveBeenCalledWith(false, "swipe");
   });
 
   it("each closeOn flag blocks only its own path", () => {
     const context = fakeContext({ closeOnEscape: false });
-    const { result } = renderHook(() => useModalDismiss(context, {}));
+    const { result } = renderHook(() => useModalDismiss(context, {}, noPopup));
     const escapeEvent = keyEvent();
     result.current.onEscapeKeyDown(escapeEvent);
     expect(escapeEvent.defaultPrevented).toBe(true);
@@ -75,7 +90,7 @@ describe("useModalDismiss", () => {
 
   it("closes the drawer itself when Vaul ignores close requests", () => {
     const context = fakeContext({ mode: "drawer", closeOnSwipe: false });
-    const { result } = renderHook(() => useModalDismiss(context, {}));
+    const { result } = renderHook(() => useModalDismiss(context, {}, noPopup));
     const escapeEvent = keyEvent();
     result.current.onEscapeKeyDown(escapeEvent);
     expect(escapeEvent.defaultPrevented).toBe(true);
@@ -87,7 +102,7 @@ describe("useModalDismiss", () => {
 
   it("closes a non-modal drawer itself on an outside press", () => {
     const context = fakeContext({ mode: "drawer", modal: false });
-    const { result } = renderHook(() => useModalDismiss(context, {}));
+    const { result } = renderHook(() => useModalDismiss(context, {}, noPopup));
     result.current.onPointerDownOutside(outsideEvent());
     expect(context.setOpen).toHaveBeenCalledWith(false, "outside-press");
   });
@@ -96,11 +111,11 @@ describe("useModalDismiss", () => {
     const trigger = document.createElement("button");
     const context = fakeContext({ triggerRef: { current: trigger } });
     const onInteractOutside = vi.fn((event: Event) => event.preventDefault());
-    const { result } = renderHook(() => useModalDismiss(context, { onInteractOutside }));
+    const { result } = renderHook(() => useModalDismiss(context, { onInteractOutside }, noPopup));
     result.current.onPointerDownOutside(outsideEvent());
     expect(context.reasonRef.current).toBeNull();
 
-    const plain = renderHook(() => useModalDismiss(context, {})).result.current;
+    const plain = renderHook(() => useModalDismiss(context, {}, noPopup)).result.current;
     const onTrigger = outsideEvent(trigger);
     plain.onPointerDownOutside(onTrigger);
     expect((onTrigger as Event).defaultPrevented).toBe(true);
@@ -110,7 +125,7 @@ describe("useModalDismiss", () => {
   it("handles focus outside only from onInteractOutside", () => {
     const context = fakeContext();
     const onInteractOutside = vi.fn();
-    const { result } = renderHook(() => useModalDismiss(context, { onInteractOutside }));
+    const { result } = renderHook(() => useModalDismiss(context, { onInteractOutside }, noPopup));
     result.current.onInteractOutside(outsideEvent());
     expect(onInteractOutside).not.toHaveBeenCalled();
 

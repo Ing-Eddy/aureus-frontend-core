@@ -4,6 +4,7 @@ import type { ModalContentProps } from "../types";
 import type { ModalContextValue, ModalPanelContextValue } from "./use-modal";
 import { useModalDismiss } from "./use-modal-dismiss";
 import { useModalFocus } from "./use-modal-focus";
+import { useModalPopups } from "./use-modal-popups";
 
 /**
  * What both views share: the props of the primitive content (id, accessible description,
@@ -32,7 +33,8 @@ export function useModalPanel(context: ModalContextValue, props: ModalContentPro
     ...rest
   } = props;
 
-  const dismiss = useModalDismiss(context, { onEscapeKeyDown, onInteractOutside });
+  const popups = useModalPopups();
+  const dismiss = useModalDismiss(context, { onEscapeKeyDown, onInteractOutside }, popups);
   const focus = useModalFocus(context, {
     initialFocusRef,
     returnFocusRef,
@@ -79,6 +81,7 @@ export function useModalPanel(context: ModalContextValue, props: ModalContentPro
   return {
     contentProps,
     onPrimitiveOpenChange: dismiss.onPrimitiveOpenChange,
+    popups,
     panelValue,
     panelRef,
     titleCount,

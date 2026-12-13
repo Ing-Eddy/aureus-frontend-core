@@ -2,6 +2,7 @@ import { Combobox } from "@base-ui/react/combobox";
 import { Select } from "@base-ui/react/select";
 import { SearchIcon } from "lucide-react";
 import type { FocusEvent, KeyboardEvent, ReactNode, Ref, RefObject } from "react";
+import { usePortalContainer } from "@/internal/hooks";
 import { cn } from "@/shadcn/lib/utils";
 import { InputGroup } from "@/shadcn/ui/input-group";
 import {
@@ -178,6 +179,7 @@ const SelectItemText: TextWrapper = ({ children, className }) => (
 
 /** Without search: Base UI Select (listbox semantics, typeahead). */
 export function ListboxRoot(view: SelectViewProps) {
+  const container = usePortalContainer();
   const renderRow = (row: ListRow) => (
     <Select.Item
       key={rowKey(row)}
@@ -221,7 +223,7 @@ export function ListboxRoot(view: SelectViewProps) {
         </Select.Trigger>
         {view.afterTrigger}
       </InputGroup>
-      <Select.Portal>
+      <Select.Portal container={container}>
         <Select.Positioner
           anchor={view.frameRef}
           alignItemWithTrigger={false}
@@ -261,6 +263,7 @@ export function ListboxRoot(view: SelectViewProps) {
 
 /** With search: Base UI Combobox, search box inside the popup. */
 export function ComboboxRoot(view: SelectViewProps) {
+  const container = usePortalContainer();
   const items = view.groups.map((group) => ({
     value: group.key,
     title: group.title,
@@ -295,7 +298,7 @@ export function ComboboxRoot(view: SelectViewProps) {
         </Combobox.Trigger>
         {view.afterTrigger}
       </InputGroup>
-      <Combobox.Portal>
+      <Combobox.Portal container={container}>
         <Combobox.Positioner anchor={view.frameRef} align="start" sideOffset={4} className="z-50">
           <Combobox.Popup
             // The popup is a dialog (it holds the search box); it takes the search box's name.

@@ -1,5 +1,6 @@
 import { useContext, useEffect } from "react";
 import { Drawer as DrawerPrimitive } from "vaul";
+import { PortalContainerContext } from "@/internal/hooks";
 import { cn } from "@/shadcn/lib/utils";
 import { DrawerOverlay, DrawerPortal } from "@/shadcn/ui/drawer";
 import { ModalPanelContext, useModalPanel } from "../hooks";
@@ -7,6 +8,7 @@ import { drawerContentClassName, drawerHandleClassName } from "../utils";
 import { ModalCloseButton } from "./modal-close-button";
 import type { ModalViewProps } from "./modal-dialog-view";
 import { ModalPanelLifecycle } from "./modal-panel-lifecycle";
+import { ModalPortalContainer } from "./modal-portal-container";
 
 /**
  * Keeps the page usable behind a non-modal drawer. Vaul does not pass `modal` to Radix, which
@@ -71,12 +73,15 @@ export function ModalDrawerView({ context, props, titleWarned }: ModalViewProps)
         >
           <ModalPanelContext.Provider value={panel.panelValue}>
             {drawer.direction === "bottom" ? handle : null}
-            {panel.children}
+            <PortalContainerContext.Provider value={panel.popups.container}>
+              {panel.children}
+            </PortalContainerContext.Provider>
             {drawer.direction === "top" ? handle : null}
             {panel.closeButton ? (
               <ModalCloseButton label={panel.closeLabel} className={panel.closeButtonClassName} />
             ) : null}
             {context.modal ? null : <NonModalPointerEvents />}
+            <ModalPortalContainer ref={panel.popups.setContainer} />
             <ModalPanelLifecycle
               panelRef={panel.panelRef}
               titleCount={panel.titleCount}
