@@ -119,7 +119,7 @@ export const sidebarSectionCollapsedClassName = "items-center";
 
 /** `SidebarContent`: the only part of the sidebar that scrolls. */
 export const sidebarContentClassName =
-  "flex min-h-0 flex-1 flex-col gap-0 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:thin]";
+  "flex min-h-0 flex-1 flex-col gap-0 overflow-x-hidden overflow-y-auto overscroll-contain";
 
 /**
  * Collapsed to icons, the scrollbar would take the end side of a narrow column and push the icons

@@ -20,6 +20,7 @@ export function dataTableTextChecks<TData extends RowData>(
     [search && !search.clearLabel, missing("search", "clearLabel")],
     [reload && !reload.label, missing("reload", "label")],
     [filters && !filters.label, missing("filters", "label")],
+    [filters?.onClear && !filters.clearLabel, "`filters.onClear` needs `filters.clearLabel`"],
     [columnToggle && !columnToggle.label, missing("columnToggle", "label")],
     [sorting && !sorting.sortLabel, missing("sorting", "sortLabel")],
     [selection && !selection.selectRowLabel, missing("selection", "selectRowLabel")],

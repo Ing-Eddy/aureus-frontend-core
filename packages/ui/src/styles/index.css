@@ -1,11 +1,12 @@
 /*
  * The stylesheet an app imports (`@aureus-core/ui/styles.css`). The order matters: the brand theme
- * redefines shadcn's tokens, status colors follow it, and the typography, data table and toast styles
- * build on them.
+ * redefines shadcn's tokens, status colors and scrollbars follow it, and the typography, data table and
+ * toast styles build on them.
  */
 @import "./shadcn.css";
 @import "./theme.css";
 @import "./status.css";
+@import "./scrollbars.css";
 @import "./typography.css";
 @import "./data-table.css";
 @import "./toast.css";

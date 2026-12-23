@@ -6,14 +6,18 @@ export interface ScrollArea {
   scrollable: boolean;
   /** The container's inner width, in pixels (0 before the first measure). */
   width: number;
+  /** Thickness of the vertical scrollbar, at the inline end, in pixels (0 without one). */
+  scrollbarInline: number;
+  /** Thickness of the horizontal scrollbar, at the bottom, in pixels (0 without one). */
+  scrollbarBlock: number;
 }
 
 /** Before the first measure. */
-const INITIAL: ScrollArea = { scrollable: false, width: 0 };
+const INITIAL: ScrollArea = { scrollable: false, width: 0, scrollbarInline: 0, scrollbarBlock: 0 };
 
 /**
- * Watches the scroll container. It returns whether it scrolls and its width, which only change on
- * resize, so scrolling never re-renders: the hidden-content flags (`data-scroll-start` /
+ * Watches the scroll container. It returns whether it scrolls, its width and the thickness of its
+ * scrollbars, which only change on resize, so scrolling never re-renders: the hidden-content flags (`data-scroll-start` /
  * `data-scroll-end`, in logical directions, also in RTL where `scrollLeft` is negative) and the
  * sticky header's `scroll-padding-top` are written to the DOM directly.
  */
@@ -46,9 +50,16 @@ export function useScrollArea(
           container.scrollWidth > container.clientWidth + 1 ||
           container.scrollHeight > container.clientHeight + 1,
         width: container.clientWidth,
+        scrollbarInline: Math.max(0, container.offsetWidth - container.clientWidth),
+        scrollbarBlock: Math.max(0, container.offsetHeight - container.clientHeight),
       };
       setArea((previous) =>
-        previous.scrollable === next.scrollable && previous.width === next.width ? previous : next,
+        previous.scrollable === next.scrollable &&
+        previous.width === next.width &&
+        previous.scrollbarInline === next.scrollbarInline &&
+        previous.scrollbarBlock === next.scrollbarBlock
+          ? previous
+          : next,
       );
     };
 

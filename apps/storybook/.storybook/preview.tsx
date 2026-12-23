@@ -80,9 +80,10 @@ const preview: Preview = {
             "Hooks & utilities",
             "Fields & controls",
             "Toasts",
+            "Data table filters",
           ],
           "Foundations",
-          ["Colors", "Radius", "Typography"],
+          ["Colors", "Radius", "Typography", "Scrollbars"],
           "shadcn",
           [
             "Actions",

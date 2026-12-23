@@ -26,6 +26,8 @@ Run `shadcn:update` on a branch, review `git diff`, run tests and Storybook, the
 - keep every text pair at 4.5:1 and the ring and charts at 3:1 in both modes: `default-theme-contrast-tests.ts` and the axe check of every story guard it;
 - `src/theme-css-tests.ts` checks that both blocks define every token and constant.
 
+**Scrollbars** are in `packages/ui/src/styles/scrollbars.css`, for the whole document. Chrome, Edge and Safari get `::-webkit-scrollbar` rules and Firefox the standard properties, in two `@supports` blocks that must never overlap: in Chromium a `scrollbar-width` or `scrollbar-color` other than `auto` turns the first ones off. So a component never sets them, except `scrollbar-width: none` to hide its scrollbar. After `shadcn:update`, `src/scrollbars-css-tests.ts` fails if a `data-slot` or class the file relies on is gone; also search the diff for new `scrollbar-*` classes. Headless Chromium hides scrollbars: check the look in a visible browser with the `Foundations/Scrollbars` story.
+
 2. **Wrap** – create a component in `src/components/` that composes the primitive (`cva` + `cn()` from `@/shadcn/lib/utils`).
 3. **Fork** – copy the file into `src/components/<new-name>/` under a new name. From then on it is yours and the CLI will never touch it.
 
@@ -166,6 +168,7 @@ The shared props (`FieldBaseProps`, `FieldTexts`, `FieldActionProps`, `FieldClas
 - **Columns.** The consumer writes `DataTableColumn<TData>`, and `utils/to-tanstack-columns.ts` maps it to `ColumnDef`, keeping the source column in `meta.aureus`. The table parts render headers, cells and footers from it, so consumers never touch TanStack types. The selection, expansion and row-actions columns use the reserved ids `__aureus_*`.
 - **Nested headers.** TanStack repeats an ungrouped leaf as a placeholder in the upper header rows. `data-table-content.tsx` draws it once, in its first row, with `rowSpan`.
 - **Hover by DOM.** `hooks/use-column-hover.ts` sets `data-column-hover` on the cells of the column under the pointer with delegated `pointerover` listeners. No React state changes, so cells never re-render on pointer movement.
+- **Filters are the consumer's.** The table never reads or resets them: the clear button only calls `filters.onClear`. It uses `aria-disabled`, not `disabled`, because clearing often disables it and that would drop the focus.
 - **Backgrounds in CSS.** Stripes, row and column hover, selected, marked and crossing cells, and the opaque pinned and sticky cells, are rules on data attributes in `src/styles/data-table.css`. Every selector is wrapped in `:where()`, so the file order is the precedence.
 - **Pinning.** Without `resizing`, `hooks/use-pinned-offsets.ts` measures the pinned header cells (one `ResizeObserver`), so the browser's automatic layout is kept. With `resizing`, the table uses `table-layout: fixed`, and the offsets come from the column sizes. Logical insets keep RTL right.
 - **shadcn classes.** The table container and `<table>` classes are copied into `utils/data-table-classes.ts`, because shadcn's `Table` renders a scroll container that cannot be configured. Compare that file after `shadcn:update`.

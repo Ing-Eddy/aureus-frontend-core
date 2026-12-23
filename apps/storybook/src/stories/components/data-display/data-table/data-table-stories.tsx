@@ -6,10 +6,12 @@ import {
   type DataTableSort,
 } from "@aureus-core/ui/components/data-table";
 import { Badge } from "@aureus-core/ui/shadcn/badge";
+import { Checkbox } from "@aureus-core/ui/shadcn/checkbox";
+import { Label } from "@aureus-core/ui/shadcn/label";
 import { type Employee, employees } from "@fixtures/employees";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { DownloadIcon, PencilIcon, PlusIcon, PrinterIcon, TrashIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { docs } from "./data-table-docs";
 
@@ -131,6 +133,7 @@ interface PlaygroundArgs {
   stickyHeader: boolean;
   toolbarActions: boolean;
   onReload: () => void;
+  onClearFilters: () => void;
   onSearch: (query: string) => void;
   onRowClick: (row: Employee) => void;
 }
@@ -157,6 +160,8 @@ function PlaygroundTable(args: PlaygroundArgs) {
             label: "Filters",
             activeCount: 1,
             content: <p className="text-sm">Your filters go here.</p>,
+            onClear: args.onClearFilters,
+            clearLabel: "Clear filters",
           },
         }
       : {}),
@@ -235,6 +240,7 @@ const meta = {
     columnDividers: false,
     stickyHeader: false,
     onReload: fn(),
+    onClearFilters: fn(),
     onSearch: fn(),
     onRowClick: fn(),
   },
@@ -266,6 +272,7 @@ const meta = {
     stickyHeader: { control: "boolean", table: { category: "Appearance" } },
     loading: { control: "boolean", table: { category: "State" } },
     onReload: { table: { category: "Events" } },
+    onClearFilters: { table: { category: "Events" } },
     onSearch: { table: { category: "Events" } },
     onRowClick: { table: { category: "Events" } },
   },
@@ -791,5 +798,81 @@ export const ToolbarActions: Story = {
     await expect(canvas.getByRole("button", { name: "New employee" })).toHaveTextContent(
       "New employee",
     );
+  },
+};
+
+const statuses = ["active", "on leave", "inactive"] as const;
+const people = employees.slice(0, 8);
+
+/** The filters live here: the table only opens the popover and says when "Clear" is pressed. */
+function FilteredEmployees() {
+  const [selected, setSelected] = useState<Employee["status"][]>([]);
+  const rows = useMemo(
+    () =>
+      selected.length === 0 ? people : people.filter((person) => selected.includes(person.status)),
+    [selected],
+  );
+
+  return (
+    <DataTable
+      aria-label="Employees"
+      data={rows}
+      columns={columns}
+      getRowId={(row) => row.id}
+      filters={{
+        label: "Filters",
+        activeCount: selected.length,
+        content: (
+          <fieldset className="flex flex-col gap-3">
+            <legend className="mb-3 font-medium text-sm">Status</legend>
+            {statuses.map((status) => (
+              <Label key={status} className="font-normal capitalize">
+                <Checkbox
+                  checked={selected.includes(status)}
+                  onCheckedChange={(checked) =>
+                    setSelected((current) =>
+                      checked === true
+                        ? [...current, status]
+                        : current.filter((value) => value !== status),
+                    )
+                  }
+                />
+                {status}
+              </Label>
+            ))}
+          </fieldset>
+        ),
+        onClear: () => setSelected([]),
+        clearLabel: "Clear filters",
+        clearDisabled: selected.length === 0,
+      }}
+    />
+  );
+}
+
+export const AdvancedFilters: Story = {
+  render: () => <FilteredEmployees />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const rowCount = () => canvas.getAllByRole("row").length - 1;
+    const badge = () => canvasElement.querySelector('[data-slot="data-table-toolbar-badge"]');
+    const onLeave = people.filter((person) => person.status === "on leave").length;
+    await expect(onLeave).toBeGreaterThan(0);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Filters" }));
+    const clear = await body().findByRole("button", { name: "Clear filters" });
+    await expect(clear).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(body().getByRole("checkbox", { name: "on leave" }));
+    await expect(rowCount()).toBe(onLeave);
+    await expect(badge()).toHaveTextContent("1");
+
+    // Clearing resets the consumer's state; the popover stays open and the button keeps the focus.
+    await expect(clear).not.toHaveAttribute("aria-disabled");
+    await userEvent.click(clear);
+    await expect(rowCount()).toBe(people.length);
+    await expect(badge()).toBeNull();
+    await expect(clear).toHaveAttribute("aria-disabled", "true");
+    await expect(clear).toHaveFocus();
+    await expect(body().getByRole("checkbox", { name: "on leave" })).not.toBeChecked();
   },
 };

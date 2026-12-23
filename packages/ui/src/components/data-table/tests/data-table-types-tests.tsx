@@ -98,6 +98,22 @@ describe("DataTable types", () => {
       },
     });
 
+    // @ts-expect-error: filters.onClear needs clearLabel.
+    check({ ...base, filters: { label: "Filters", content: null, onClear: fn } });
+    // @ts-expect-error: clearLabel is only for onClear.
+    check({ ...base, filters: { label: "Filters", content: null, clearLabel: "Clear" } });
+    check({ ...base, filters: { label: "Filters", content: null } });
+    check({
+      ...base,
+      filters: {
+        label: "Filters",
+        content: null,
+        onClear: fn,
+        clearLabel: "Clear",
+        clearDisabled: true,
+      },
+    });
+
     // @ts-expect-error: expansion needs expandLabel.
     check({ ...base, expansion: { renderDetail: () => null } });
     // @ts-expect-error: rowActions needs label.

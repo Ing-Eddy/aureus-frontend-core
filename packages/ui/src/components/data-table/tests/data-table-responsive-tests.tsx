@@ -8,11 +8,14 @@ function layout({
   client,
   scroll,
   cell = 0,
+  scrollbar = 0,
 }: {
   client: number;
   scroll: number;
   /** Width of the header cells, or of each by column id. */
   cell?: number | Record<string, number>;
+  /** Thickness of both scrollbars. */
+  scrollbar?: number;
 }) {
   const restore: (() => void)[] = [];
   const define = (proto: object, name: string, get: (this: HTMLElement) => number) => {
@@ -26,6 +29,12 @@ function layout({
   const isContainer = (element: HTMLElement) => element.dataset.slot === "table-container";
   define(HTMLElement.prototype, "clientWidth", function () {
     return isContainer(this) ? client : 0;
+  });
+  define(HTMLElement.prototype, "offsetWidth", function () {
+    return isContainer(this) ? client + scrollbar : 0;
+  });
+  define(HTMLElement.prototype, "offsetHeight", function () {
+    return isContainer(this) ? scrollbar : 0;
   });
   define(HTMLElement.prototype, "scrollWidth", function () {
     return isContainer(this) ? scroll : 0;
@@ -63,6 +72,19 @@ describe("responsive behaviour", () => {
     const region = screen.getByRole("region", { name: "People" });
     expect(region).toBe(container());
     expect(region.tabIndex).toBe(0);
+  });
+
+  it("the edge shadows do not cover the scrollbars", () => {
+    layout({ client: 300, scroll: 800, scrollbar: 8 });
+    renderTable();
+    const shadow = (side: string) =>
+      document.querySelector<HTMLElement>(
+        `[data-slot="data-table-scroll-shadow"][data-side="${side}"]`,
+      );
+    expect(shadow("end")?.style.insetInlineEnd).toBe("8px");
+    expect(shadow("start")?.style.insetInlineStart).toBe("0px");
+    expect(shadow("end")?.style.bottom).toBe("8px");
+    expect(shadow("start")?.style.bottom).toBe("8px");
   });
 
   it("a container that fits is neither a region nor focusable", () => {

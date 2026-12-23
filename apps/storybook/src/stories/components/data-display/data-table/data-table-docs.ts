@@ -92,6 +92,9 @@ export const docs = defineComponentDocs({
       content: { type: "ReactNode", required: true },
       activeCount: { type: "number" },
       "open | defaultOpen | onOpenChange": { type: "boolean" },
+      onClear: { type: "() => void" },
+      clearLabel: { type: "string" },
+      clearDisabled: { type: "boolean", default: "false" },
     },
     columnToggle: {
       label: { type: "string", required: true },
@@ -183,6 +186,7 @@ export const docs = defineComponentDocs({
     "FixedHeight",
     "ColumnDividers",
     "ToolbarActions",
+    "AdvancedFilters",
   ],
   keyboard: [
     "Tab",
@@ -223,7 +227,7 @@ export const docs = defineComponentDocs({
         "Your own buttons in the toolbar, before reload, filters and columns, drawn like the built-in ones: icon buttons with their label as tooltip, or buttons with text (`showLabel`). Each one can be disabled or hidden.",
       reload: "An icon button that calls `onReload`. Its icon spins while `loading`.",
       filters:
-        "An icon button that opens a popover with your own filter inputs (`content`), with an optional count badge.",
+        "An icon button that opens a popover with your own filter inputs (`content`), with an optional count badge and an optional clear button. The table does not know your filters: the button only calls `onClear`, and you decide what it resets. See the *Data table filters* guide.",
       columnToggle:
         "An icon button with a menu to show or hide the `hideable` columns. While some are hidden, a badge on the button shows how many (also the button's description), so people know the view was changed.",
       sorting:
@@ -330,6 +334,11 @@ export const docs = defineComponentDocs({
         content: "Your filter inputs and logic, shown in the popover.",
         activeCount: "Shown as a badge (and as the button's description) when greater than zero.",
         "open | defaultOpen | onOpenChange": "The popover state, controlled or not.",
+        onClear:
+          "Shows a clear button below `content` that calls it, with no arguments. The table changes nothing else and the popover stays open.",
+        clearLabel: "Text of the clear button. Required with `onClear`.",
+        clearDisabled:
+          "Disables the clear button, for example with no active filters. It stays focusable, so clearing with the keyboard does not lose the focus. It does not follow `activeCount` by itself.",
       },
       columnToggle: {
         label: "Accessible name and tooltip.",
@@ -447,6 +456,8 @@ export const docs = defineComponentDocs({
       ColumnDividers: "`columnDividers` with nested columns: lines between every column.",
       ToolbarActions:
         "Custom toolbar buttons: Export and Print as icon buttons, a disabled one, and New employee with its text.",
+      AdvancedFilters:
+        "Status filters kept by the story, with a count and a clear button that resets them and is disabled when there is nothing to clear.",
       HiddenHeaderAndPagination:
         "`header={false}` and `pagination={false}`: only the table is shown.",
       ColumnsMenu: "The columns menu hides and shows the hideable columns.",
@@ -512,7 +523,7 @@ export const docs = defineComponentDocs({
         "Tus propios botones en la barra, antes de recargar, filtros y columnas, con el mismo aspecto que los integrados: botones de icono con su label como tooltip, o botones con texto (`showLabel`). Cada uno se puede desactivar u ocultar.",
       reload: "Un botón de icono que llama a `onReload`. Su icono gira mientras `loading`.",
       filters:
-        "Un botón de icono que abre un popover con tus propios filtros (`content`), con un contador opcional.",
+        "Un botón de icono que abre un popover con tus propios inputs de filtro (`content`), con un contador y un botón de limpiar opcionales. La tabla no conoce tus filtros: el botón solo llama a `onClear` y tú decides qué reinicia. Mira la guía *Filtros de la tabla de datos*.",
       columnToggle:
         "Un botón de icono con un menú para mostrar u ocultar las columnas `hideable`. Mientras haya alguna oculta, un badge en el botón indica cuántas (también es la descripción del botón), para que se sepa que la vista está modificada.",
       sorting:
@@ -622,6 +633,11 @@ export const docs = defineComponentDocs({
         activeCount:
           "Se muestra como badge (y como descripción del botón) cuando es mayor que cero.",
         "open | defaultOpen | onOpenChange": "El estado del popover, controlado o no.",
+        onClear:
+          "Muestra un botón de limpiar debajo de `content` que la llama, sin argumentos. La tabla no cambia nada más y el popover sigue abierto.",
+        clearLabel: "Texto del botón de limpiar. Obligatorio con `onClear`.",
+        clearDisabled:
+          "Desactiva el botón de limpiar, por ejemplo sin filtros activos. Sigue siendo focusable, así que limpiar con el teclado no pierde el foco. No depende de `activeCount` por sí solo.",
       },
       columnToggle: {
         label: "Nombre accesible y tooltip.",
@@ -740,6 +756,8 @@ export const docs = defineComponentDocs({
       ColumnDividers: "`columnDividers` con columnas anidadas: líneas entre todas las columnas.",
       ToolbarActions:
         "Botones propios en la barra: Export y Print como botones de icono, uno desactivado, y New employee con su texto.",
+      AdvancedFilters:
+        "Filtros de estado que guarda la story, con contador y un botón de limpiar que los reinicia y se desactiva cuando no hay nada que limpiar.",
       HiddenHeaderAndPagination:
         "`header={false}` y `pagination={false}`: solo se muestra la tabla.",
       ColumnsMenu: "El menú de columnas oculta y muestra las columnas `hideable`.",

@@ -174,20 +174,20 @@ export function DataTableContent<TData extends RowData>() {
           <DataTableFooterRow pinOf={pinOf} />
         </table>
       </div>
-      {/* Shadows at the edges that hide content, next to the pinned columns. */}
+      {/* Shadows at the edges that hide content, next to the pinned columns and clear of the scrollbars. */}
       <div
         aria-hidden
         data-slot="data-table-scroll-shadow"
         data-side="start"
         className={scrollShadowClassName.start}
-        style={{ insetInlineStart: startInset }}
+        style={{ insetInlineStart: startInset, bottom: area.scrollbarBlock }}
       />
       <div
         aria-hidden
         data-slot="data-table-scroll-shadow"
         data-side="end"
         className={scrollShadowClassName.end}
-        style={{ insetInlineEnd: endInset }}
+        style={{ insetInlineEnd: endInset + area.scrollbarInline, bottom: area.scrollbarBlock }}
       />
     </div>
   );

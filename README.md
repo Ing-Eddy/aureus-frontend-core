@@ -319,11 +319,12 @@ See the "App layout with React Router" guide in the documentation for breadcrumb
 
 ### Data table
 
-`DataTable` (`@aureus-core/ui/components/data-table`) is a full data table on TanStack Table v9 and the shadcn table parts: a header (title, subtitle, search, reload, filters slot, columns menu), the table and pagination. Each feature is an object prop: passing it turns the feature on, and TypeScript requires the texts it needs. `header={false}` and `pagination={false}` hide those areas.
+`DataTable` (`@aureus-core/ui/components/data-table`) is a full data table on TanStack Table v9 and the shadcn table parts: a header (title, subtitle, search, reload, filters slot with an optional clear button, columns menu), the table and pagination. Each feature is an object prop: passing it turns the feature on, and TypeScript requires the texts it needs. `header={false}` and `pagination={false}` hide those areas.
 
 - **Columns:** text or rich headers with a `subtitle`, nested columns, three-state sorting, hiding, start/end pinning, resizing and a footer row.
 - **Interaction:** mark a column and a row (the crossing cell stands out), row and column hover, row selection with bulk actions, expandable detail rows, a per-row actions menu and `onRowClick`.
 - **States and layout:** loading skeleton, empty and error slots, `density`, `striped`, `stickyHeader` and `maxHeight`.
+- **Filters:** `filters.content` is your own filters. With `onClear` and `clearLabel` the popover gets a clear button that only calls `onClear`; you decide what it resets. See the **Data table filters** guide in the documentation.
 - **Control:** every state slice takes `value` / `defaultValue` / `onChange`, and search, sorting and pagination each have their own `manual` flag for server data. `tableRef` exposes the TanStack instance.
 
 ```tsx
@@ -425,6 +426,10 @@ Both files only set values; the rules that use them stay in the package. By hand
   --primary: oklch(0.72 0.15 260);
 }
 ```
+
+#### Scrollbars
+
+The stylesheet also gives every scrollbar of the app, the page's included, one look: 8px, a transparent background, and the thumb and arrows in `--primary`. Restyle one area with `::-webkit-scrollbar-*` rules, or hide it with the `no-scrollbar` class. Do not set `scrollbar-width` or `scrollbar-color`: in Chrome and Edge they bring the browser's scrollbar back. Firefox shows its thin scrollbar in the same color, and iOS keeps its own. See the **Theming** guide in the documentation.
 
 #### Fonts and text sizes
 

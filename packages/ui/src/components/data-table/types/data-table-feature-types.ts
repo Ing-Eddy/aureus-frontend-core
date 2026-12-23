@@ -105,8 +105,8 @@ export type DataTableToolbarAction = DataTableToolbarActionBase &
       }
   );
 
-/** The `filters` prop: the consumer's filters. */
-export interface DataTableFiltersOptions {
+/** The filters options common to both cases, with and without a clear button. */
+interface DataTableFiltersBase {
   /** Accessible name and tooltip of the button. */
   label: string;
   /** Your filters: any content, shown in a popover. */
@@ -120,6 +120,30 @@ export interface DataTableFiltersOptions {
   /** Called when the popover should open or close. */
   onOpenChange?: (open: boolean) => void;
 }
+
+/** The `filters` prop: the consumer's filters, with an optional clear button. */
+export type DataTableFiltersOptions = DataTableFiltersBase &
+  (
+    | {
+        /** No clear button. */
+        onClear?: undefined;
+        /** Only with `onClear`. */
+        clearLabel?: undefined;
+        /** Only with `onClear`. */
+        clearDisabled?: undefined;
+      }
+    | {
+        /**
+         * Shows a clear button below the content that calls it. The table does nothing else: you
+         * reset your filters, and the popover stays open unless you control `open`.
+         */
+        onClear: () => void;
+        /** Text of the clear button. */
+        clearLabel: string;
+        /** Disables the clear button, which stays focusable. Defaults to `false`. */
+        clearDisabled?: boolean;
+      }
+  );
 
 /** Visibility by column id; a missing id is visible. */
 export type DataTableColumnVisibility = Record<string, boolean>;

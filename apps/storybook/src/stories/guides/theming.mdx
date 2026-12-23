@@ -43,6 +43,52 @@ The file is named `theme.css` by default. In an app built on this package, impor
 
 Fonts, sizes, weights and line heights are tokens too: the `--typography-*` variables. Override them after the package import exactly like colors. See [Foundations › Typography](?path=/docs/foundations-typography--docs) for the catalog, every variable and how to install other fonts with Fontsource, or edit them visually in [Tools › Typography Builder](?path=/story/tools-typography-builder--default) (see the [Typography builder guide](?path=/docs/guides-typography-builder--docs)). The Theme Builder does not handle fonts or letter spacing.
 
+## Scrollbars
+
+Importing `@aureus-core/ui/styles.css` gives every scrollbar of the app the same look: 8px, a transparent background, and the thumb and arrows in `--primary`. It covers the page, the components and your own scroll areas, with nothing to configure. See [Foundations › Scrollbars](?path=/story/foundations-scrollbars--overview).
+
+**Color.** Scrollbars use the `--primary` that applies to the scroll area, so they follow your theme and dark mode:
+
+```css
+:root {
+  --primary: oklch(0.55 0.2 260); /* buttons, links… and scrollbars */
+}
+```
+
+**Restyle one area.** Your CSS wins over the package's without `!important`:
+
+```css
+.log-viewer::-webkit-scrollbar-thumb {
+  background-color: var(--muted-foreground);
+}
+.log-viewer::-webkit-scrollbar-button {
+  display: none; /* no arrows here */
+}
+```
+
+**Hide one.** Use the `no-scrollbar` class; the content still scrolls:
+
+```tsx
+<div className="no-scrollbar overflow-x-auto">…</div>
+```
+
+**Do not set `scrollbar-width` or `scrollbar-color`** to change the look. In Chrome and Edge, either one switches that area back to the browser's scrollbar. If a third-party library sets them, reset both to `auto`:
+
+```css
+.third-party-list {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+```
+
+| Where | What to expect |
+| --- | --- |
+| Chrome, Edge and Safari on desktop | The full look. On macOS, scrollbars are always visible instead of hiding on their own. |
+| Firefox | The browser's thin scrollbar with the thumb in `--primary`. The browser decides the arrows. |
+| iOS | The system's scrollbars. |
+| `ScrollArea` | It draws its own scrollbar: same thickness and color, without arrows. |
+| Windows high contrast | The system's scrollbars. |
+
 ## The customization ladder
 
 When a token is not enough, go one step further, and only as far as you need:
@@ -109,6 +155,52 @@ El archivo se llama `theme.css` por defecto. En una app basada en este paquete, 
 ## Tipografía
 
 Las fuentes, los tamaños, los pesos y los interlineados también son tokens: las variables `--typography-*`. Sustitúyelas después del import del paquete igual que los colores. Mira [Fundamentos › Tipografía](?path=/docs/foundations-typography--docs) para el catálogo, todas las variables y cómo instalar otras fuentes con Fontsource, o edítalas visualmente en [Herramientas › Creador de tipografía](?path=/story/tools-typography-builder--default) (mira la [guía del creador de tipografía](?path=/docs/guides-typography-builder--docs)). El Creador de temas no gestiona fuentes ni espaciado entre letras.
+
+## Barras de scroll
+
+Al importar `@aureus-core/ui/styles.css`, todas las barras de scroll de la app tienen el mismo aspecto: 8px, fondo transparente, y thumb y flechas en `--primary`. Incluye la página, los componentes y tus propias zonas con scroll, sin configurar nada. Mira [Fundamentos › Barras de scroll](?path=/story/foundations-scrollbars--overview).
+
+**Color.** Las barras usan el `--primary` que se aplica a la zona con scroll, así que siguen tu tema y el modo oscuro:
+
+```css
+:root {
+  --primary: oklch(0.55 0.2 260); /* botones, enlaces… y barras de scroll */
+}
+```
+
+**Cambia una zona.** Tu CSS gana al del paquete sin `!important`:
+
+```css
+.log-viewer::-webkit-scrollbar-thumb {
+  background-color: var(--muted-foreground);
+}
+.log-viewer::-webkit-scrollbar-button {
+  display: none; /* aquí sin flechas */
+}
+```
+
+**Oculta una.** Usa la clase `no-scrollbar`; el contenido se sigue desplazando:
+
+```tsx
+<div className="no-scrollbar overflow-x-auto">…</div>
+```
+
+**No uses `scrollbar-width` ni `scrollbar-color`** para cambiar el aspecto. En Chrome y Edge, cualquiera de las dos devuelve esa zona a la barra del navegador. Si una librería externa las define, devuélvelas a `auto`:
+
+```css
+.third-party-list {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+```
+
+| Dónde | Qué esperar |
+| --- | --- |
+| Chrome, Edge y Safari de escritorio | El aspecto completo. En macOS, las barras están siempre visibles en lugar de ocultarse solas. |
+| Firefox | La barra fina del navegador con el thumb en `--primary`. El navegador decide las flechas. |
+| iOS | Las barras del sistema. |
+| `ScrollArea` | Dibuja su propia barra: mismo grosor y color, sin flechas. |
+| Alto contraste de Windows | Las barras del sistema. |
 
 ## La escalera de personalización
 

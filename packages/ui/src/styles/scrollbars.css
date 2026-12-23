@@ -1,0 +1,167 @@
+/*
+ * One look for every scrollbar of the app (spec: brand-theme, Scrollbars): 8px, transparent
+ * background, thumb and arrows in `--primary`. It covers the page, the package's components and the
+ * app's own scroll areas.
+ *
+ * There are two ways to style a scrollbar and they exclude each other: `::-webkit-scrollbar` styles
+ * every part, arrows included, but in Chromium a `scrollbar-width` or `scrollbar-color` other than
+ * `auto` turns it off for that element. So each browser gets one block, and the first block must
+ * never set a standard property except to reset it to `auto`.
+ *
+ * Overriding: the global rules are in the base layer with no specificity, so utilities such as
+ * `no-scrollbar` and an app's own CSS win. In high contrast the scrollbars are the system's.
+ */
+@media not (forced-colors: active) {
+  /* Chrome, Edge and Safari: every part of the scrollbar. */
+  @supports selector(::-webkit-scrollbar) {
+    @layer base {
+      :where(*)::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+        background-color: transparent;
+      }
+      :where(*)::-webkit-scrollbar-track,
+      :where(*)::-webkit-scrollbar-corner {
+        background-color: transparent;
+      }
+      :where(*)::-webkit-scrollbar-thumb {
+        min-width: 24px;
+        min-height: 24px;
+        border-radius: 9999px;
+        background-color: var(--primary);
+      }
+
+      /*
+       * The arrows: triangles made of two gradients, because an SVG image cannot read `--primary`.
+       * `single-button` is the one button at each end.
+       */
+      :where(*)::-webkit-scrollbar-button:single-button {
+        display: block;
+        width: 8px;
+        height: 8px;
+        background-color: transparent;
+        background-repeat: no-repeat;
+      }
+      :where(*)::-webkit-scrollbar-button:single-button:vertical:decrement {
+        background-image:
+          linear-gradient(to bottom right, transparent 50%, var(--primary) 50%),
+          linear-gradient(to bottom left, transparent 50%, var(--primary) 50%);
+        background-position:
+          0 1px,
+          4px 1px;
+        background-size: 4px 5px;
+      }
+      :where(*)::-webkit-scrollbar-button:single-button:vertical:increment {
+        background-image:
+          linear-gradient(to top right, transparent 50%, var(--primary) 50%),
+          linear-gradient(to top left, transparent 50%, var(--primary) 50%);
+        background-position:
+          0 2px,
+          4px 2px;
+        background-size: 4px 5px;
+      }
+      :where(*)::-webkit-scrollbar-button:single-button:horizontal:decrement {
+        background-image:
+          linear-gradient(to bottom right, transparent 50%, var(--primary) 50%),
+          linear-gradient(to top right, transparent 50%, var(--primary) 50%);
+        background-position:
+          1px 0,
+          1px 4px;
+        background-size: 5px 4px;
+      }
+      :where(*)::-webkit-scrollbar-button:single-button:horizontal:increment {
+        background-image:
+          linear-gradient(to bottom left, transparent 50%, var(--primary) 50%),
+          linear-gradient(to top left, transparent 50%, var(--primary) 50%);
+        background-position:
+          2px 0,
+          2px 4px;
+        background-size: 5px 4px;
+      }
+    }
+
+    /*
+     * Outside the layers, to win over Tailwind's utilities. `scrollbar-thin` (shadcn's code block
+     * and message scroller) would bring the browser's scrollbar back.
+     */
+    .scrollbar-thin {
+      scrollbar-width: auto;
+    }
+    /* The message scroller hides its scrollbar while it scrolls by itself: same width, no color. */
+    [data-slot="message-scroller-viewport"][data-autoscrolling] {
+      scrollbar-color: auto;
+    }
+    [data-slot="message-scroller-viewport"][data-autoscrolling]::-webkit-scrollbar-thumb {
+      background-color: transparent;
+    }
+    [data-slot="message-scroller-viewport"][data-autoscrolling]::-webkit-scrollbar-button {
+      background-image: none;
+    }
+
+    /*
+     * shadcn's `scroll-fade-*` fades the edges with a mask, which also covers the scrollbars. These
+     * layers keep the 8px of each scrollbar opaque, next to the same fade. The space of the vertical
+     * scrollbar is always reserved, so no content is ever under its layer.
+     */
+    [data-slot="message-scroller-viewport"],
+    [data-slot="code-block-content"][data-wrap] {
+      mask-image: var(--scroll-fade-mask, var(--scroll-fade-block)), linear-gradient(#000, #000);
+      mask-position:
+        0 0,
+        100% 0;
+      mask-size:
+        100% 100%,
+        8px 100%;
+      mask-composite: add;
+    }
+    [data-slot="message-scroller-viewport"]:where([dir="rtl"], [dir="rtl"] *) {
+      mask-position: 0 0;
+    }
+    [data-slot="code-block-content"] {
+      scrollbar-gutter: stable;
+    }
+    /* The horizontal layer is only seen while the sides fade, that is, while that scrollbar shows. */
+    [data-slot="code-block-content"]:not([data-wrap]) {
+      mask-image:
+        var(--scroll-fade-mask, var(--scroll-fade-inline)), linear-gradient(#000, #000),
+        linear-gradient(#000, #000);
+      mask-position:
+        0 0,
+        100% 0,
+        0 100%;
+      mask-size:
+        100% 100%,
+        8px 100%,
+        100% 8px;
+      mask-composite: add;
+    }
+  }
+
+  /*
+   * Firefox: only the standard properties; the browser decides the arrows. On every element and not
+   * only `:root`: an inherited color is already computed and would ignore a nested `.dark`.
+   */
+  @supports not selector(::-webkit-scrollbar) {
+    @layer base {
+      :where(*) {
+        scrollbar-width: thin;
+        scrollbar-color: var(--primary) transparent;
+      }
+    }
+  }
+
+  /* shadcn's ScrollArea draws its own scrollbar, without arrows. */
+  [data-slot="scroll-area-scrollbar"] {
+    padding: 0;
+    border: 0;
+  }
+  [data-slot="scroll-area-scrollbar"][data-orientation="vertical"] {
+    width: 8px;
+  }
+  [data-slot="scroll-area-scrollbar"][data-orientation="horizontal"] {
+    height: 8px;
+  }
+  [data-slot="scroll-area-thumb"] {
+    background-color: var(--primary);
+  }
+}

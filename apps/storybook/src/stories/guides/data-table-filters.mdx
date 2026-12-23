@@ -1,0 +1,360 @@
+import { Canvas, Meta } from "@storybook/addon-docs/blocks";
+import { En, Es } from "@sb/i18n/localized";
+import * as DataTableStories from "../components/data-display/data-table/data-table-stories";
+
+<Meta title="Guides/Data table filters" />
+
+<En>
+
+# Data table filters
+
+The `filters` prop of `DataTable` adds a button that opens a popover with **your** filters, and an optional button to clear them. The table never knows what your filters are: it shows them and tells you when someone wants to clear them.
+
+## What you get
+
+- **No layout work.** The popover, the count badge and the clear button are drawn for you, the same in every table.
+- **Your logic.** Any content and any state: `useState`, the URL, React Hook Form, a server query.
+- **Accessible.** The count is part of the button's description, and clearing with the keyboard keeps the focus.
+- **No built-in texts.** You pass every text, and TypeScript asks for the ones that are missing.
+
+## How it works
+
+- `content` is drawn in the popover as it is. The table does not read it or filter with it: you pass the filtered rows in `data`.
+- `activeCount` only feeds the badge.
+- Pressing the clear button calls `onClear()` and nothing else. The search, the page, the selection and `activeCount` do not change, and the popover stays open.
+
+## Set it up
+
+**1. Keep the filters in your component**, with a value that means "no filters":
+
+```tsx
+interface EmployeeFilters {
+  statuses: string[];
+  department: string | null;
+}
+
+const emptyFilters: EmployeeFilters = { statuses: [], department: null };
+
+const [filters, setFilters] = useState(emptyFilters);
+```
+
+**2. Pass your inputs and the count.**
+
+```tsx
+const activeCount = filters.statuses.length + (filters.department ? 1 : 0);
+
+<DataTable
+  data={rows}
+  columns={columns}
+  aria-label={t("employees.title")}
+  filters={{
+    label: t("table.filters"),
+    content: <EmployeeFiltersForm value={filters} onChange={setFilters} />,
+    activeCount,
+  }}
+/>;
+```
+
+**3. Add the clear button.** `onClear` shows it, and then `clearLabel` is required.
+
+```tsx
+filters={{
+  label: t("table.filters"),
+  content: <EmployeeFiltersForm value={filters} onChange={setFilters} />,
+  activeCount,
+  onClear: () => setFilters(emptyFilters),
+  clearLabel: t("table.clearFilters"),
+}}
+```
+
+## Reference
+
+| Prop | What it does |
+| --- | --- |
+| `label` | Name and tooltip of the filters button. Required. |
+| `content` | Your filters. Required. |
+| `activeCount` | The badge, when greater than zero. |
+| `open`, `defaultOpen`, `onOpenChange` | The popover state, controlled or not. |
+| `onClear` | Shows the clear button and is called when it is pressed. |
+| `clearLabel` | Text of the clear button. Required with `onClear`. |
+| `clearDisabled` | Disables the clear button. `false` by default. |
+
+## Examples
+
+### A. Rows in memory
+
+Filter the rows yourself and pass the result. Clearing the state brings them all back.
+
+<Canvas of={DataTableStories.AdvancedFilters} meta={DataTableStories} />
+
+```tsx
+const rows = useMemo(
+  () => employees.filter((employee) => matches(employee, filters)),
+  [employees, filters],
+);
+```
+
+### B. Rows from a server
+
+The filters are part of the query. Go back to the first page when they change, because the table does not do it for you.
+
+```tsx
+const [filters, setFilters] = useState(emptyFilters);
+const [page, setPage] = useState({ pageIndex: 0, pageSize: 20 });
+const query = useQuery({
+  queryKey: ["employees", filters, page],
+  queryFn: () => fetchEmployees({ filters, page }),
+});
+
+const applyFilters = (next: EmployeeFilters) => {
+  setFilters(next);
+  setPage((current) => ({ ...current, pageIndex: 0 }));
+};
+
+filters={{
+  label: t("table.filters"),
+  content: <EmployeeFiltersForm value={filters} onChange={applyFilters} />,
+  onClear: () => applyFilters(emptyFilters),
+  clearLabel: t("table.clearFilters"),
+}}
+```
+
+### C. Close the popover on clear
+
+Control `open` and close it in `onClear`. The focus goes back to the filters button.
+
+```tsx
+const [open, setOpen] = useState(false);
+
+filters={{
+  label: t("table.filters"),
+  content: <EmployeeFiltersForm value={filters} onChange={setFilters} />,
+  open,
+  onOpenChange: setOpen,
+  onClear: () => {
+    setFilters(emptyFilters);
+    setOpen(false);
+  },
+  clearLabel: t("table.clearFilters"),
+}}
+```
+
+### D. Nothing to clear
+
+The button does not follow `activeCount` by itself. Disable it when you want to; it stays focusable.
+
+```tsx
+filters={{
+  // …
+  onClear: () => setFilters(emptyFilters),
+  clearLabel: t("table.clearFilters"),
+  clearDisabled: activeCount === 0,
+}}
+```
+
+### E. Filters in a form
+
+With React Hook Form, reset the form and apply the empty filters.
+
+```tsx
+const form = useForm<EmployeeFilters>({ defaultValues: emptyFilters });
+
+filters={{
+  label: t("table.filters"),
+  content: (
+    <FormProvider {...form}>
+      <form onSubmit={form.handleSubmit(applyFilters)}>{/* … */}</form>
+    </FormProvider>
+  ),
+  onClear: () => {
+    form.reset(emptyFilters);
+    applyFilters(emptyFilters);
+  },
+  clearLabel: t("table.clearFilters"),
+}}
+```
+
+## Good practices
+
+- Keep one `emptyFilters` value and use it both as the initial state and in `onClear`.
+- If some filter must survive, such as a fixed branch, leave it out of what `onClear` resets. The table does not mind.
+- Name the button after what it does: "Clear filters" is clearer than "Reset".
+
+</En>
+<Es>
+
+# Filtros de la tabla de datos
+
+La prop `filters` de `DataTable` añade un botón que abre un popover con **tus** filtros y, si quieres, un botón para limpiarlos. La tabla nunca sabe cuáles son tus filtros: los muestra y te avisa cuando alguien quiere limpiarlos.
+
+## Qué ofrece
+
+- **Sin maquetar.** El popover, el contador y el botón de limpiar ya vienen dibujados, iguales en todas las tablas.
+- **Tu lógica.** Cualquier contenido y cualquier estado: `useState`, la URL, React Hook Form, una consulta al servidor.
+- **Accesible.** El contador forma parte de la descripción del botón, y limpiar con el teclado conserva el foco.
+- **Sin textos propios.** Tú pasas todos los textos, y TypeScript pide los que falten.
+
+## Cómo funciona
+
+- `content` se dibuja en el popover tal cual. La tabla no lo lee ni filtra con él: tú pasas las filas ya filtradas en `data`.
+- `activeCount` solo alimenta el contador.
+- Pulsar el botón de limpiar llama a `onClear()` y nada más. La búsqueda, la página, la selección y `activeCount` no cambian, y el popover sigue abierto.
+
+## Configuración paso a paso
+
+**1. Guarda los filtros en tu componente**, con un valor que signifique "sin filtros":
+
+```tsx
+interface EmployeeFilters {
+  statuses: string[];
+  department: string | null;
+}
+
+const emptyFilters: EmployeeFilters = { statuses: [], department: null };
+
+const [filters, setFilters] = useState(emptyFilters);
+```
+
+**2. Pasa tus inputs y el contador.**
+
+```tsx
+const activeCount = filters.statuses.length + (filters.department ? 1 : 0);
+
+<DataTable
+  data={rows}
+  columns={columns}
+  aria-label={t("employees.title")}
+  filters={{
+    label: t("table.filters"),
+    content: <EmployeeFiltersForm value={filters} onChange={setFilters} />,
+    activeCount,
+  }}
+/>;
+```
+
+**3. Añade el botón de limpiar.** `onClear` lo muestra, y entonces `clearLabel` es obligatorio.
+
+```tsx
+filters={{
+  label: t("table.filters"),
+  content: <EmployeeFiltersForm value={filters} onChange={setFilters} />,
+  activeCount,
+  onClear: () => setFilters(emptyFilters),
+  clearLabel: t("table.clearFilters"),
+}}
+```
+
+## Referencia
+
+| Prop | Qué hace |
+| --- | --- |
+| `label` | Nombre y tooltip del botón de filtros. Obligatorio. |
+| `content` | Tus filtros. Obligatorio. |
+| `activeCount` | El contador, cuando es mayor que cero. |
+| `open`, `defaultOpen`, `onOpenChange` | El estado del popover, controlado o no. |
+| `onClear` | Muestra el botón de limpiar y se llama al pulsarlo. |
+| `clearLabel` | Texto del botón de limpiar. Obligatorio con `onClear`. |
+| `clearDisabled` | Desactiva el botón de limpiar. `false` por defecto. |
+
+## Ejemplos
+
+### A. Filas en memoria
+
+Filtra tú las filas y pasa el resultado. Al limpiar el estado vuelven todas.
+
+<Canvas of={DataTableStories.AdvancedFilters} meta={DataTableStories} />
+
+```tsx
+const rows = useMemo(
+  () => employees.filter((employee) => matches(employee, filters)),
+  [employees, filters],
+);
+```
+
+### B. Filas de un servidor
+
+Los filtros forman parte de la consulta. Vuelve a la primera página cuando cambien, porque la tabla no lo hace por ti.
+
+```tsx
+const [filters, setFilters] = useState(emptyFilters);
+const [page, setPage] = useState({ pageIndex: 0, pageSize: 20 });
+const query = useQuery({
+  queryKey: ["employees", filters, page],
+  queryFn: () => fetchEmployees({ filters, page }),
+});
+
+const applyFilters = (next: EmployeeFilters) => {
+  setFilters(next);
+  setPage((current) => ({ ...current, pageIndex: 0 }));
+};
+
+filters={{
+  label: t("table.filters"),
+  content: <EmployeeFiltersForm value={filters} onChange={applyFilters} />,
+  onClear: () => applyFilters(emptyFilters),
+  clearLabel: t("table.clearFilters"),
+}}
+```
+
+### C. Cerrar el popover al limpiar
+
+Controla `open` y ciérralo en `onClear`. El foco vuelve al botón de filtros.
+
+```tsx
+const [open, setOpen] = useState(false);
+
+filters={{
+  label: t("table.filters"),
+  content: <EmployeeFiltersForm value={filters} onChange={setFilters} />,
+  open,
+  onOpenChange: setOpen,
+  onClear: () => {
+    setFilters(emptyFilters);
+    setOpen(false);
+  },
+  clearLabel: t("table.clearFilters"),
+}}
+```
+
+### D. Nada que limpiar
+
+El botón no depende de `activeCount` por sí solo. Desactívalo cuando quieras; sigue siendo focusable.
+
+```tsx
+filters={{
+  // …
+  onClear: () => setFilters(emptyFilters),
+  clearLabel: t("table.clearFilters"),
+  clearDisabled: activeCount === 0,
+}}
+```
+
+### E. Filtros en un formulario
+
+Con React Hook Form, reinicia el formulario y aplica los filtros vacíos.
+
+```tsx
+const form = useForm<EmployeeFilters>({ defaultValues: emptyFilters });
+
+filters={{
+  label: t("table.filters"),
+  content: (
+    <FormProvider {...form}>
+      <form onSubmit={form.handleSubmit(applyFilters)}>{/* … */}</form>
+    </FormProvider>
+  ),
+  onClear: () => {
+    form.reset(emptyFilters);
+    applyFilters(emptyFilters);
+  },
+  clearLabel: t("table.clearFilters"),
+}}
+```
+
+## Buenas prácticas
+
+- Ten un único valor `emptyFilters` y úsalo como estado inicial y en `onClear`.
+- Si algún filtro debe sobrevivir, como una sucursal fija, déjalo fuera de lo que reinicia `onClear`. A la tabla le da igual.
+- Nombra el botón por lo que hace: "Limpiar filtros" es más claro que "Restablecer".
+
+</Es>

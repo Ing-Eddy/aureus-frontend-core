@@ -99,11 +99,35 @@ Without `manual`, the applied query MUST filter the rows in the client across ev
 - **THEN** `onReload` is called once
 
 ### Requirement: Advanced filters slot
-`filters` SHALL render an icon button, named by the required `label`, that opens a popover containing `filters.content` (any consumer content). With `activeCount` greater than zero, the button MUST show the count as a badge, and its accessible description MUST include it. The open state is controllable (`open`, `defaultOpen`, `onOpenChange`). Focus MUST move into the popover when it opens and return to the button when it closes.
+`filters` SHALL render an icon button, named by the required `label`, that opens a popover containing `filters.content` (any consumer content). The popover MUST be named by `label` too. With `activeCount` greater than zero, the button MUST show the count as a badge, and its accessible description MUST include it. The open state is controllable (`open`, `defaultOpen`, `onOpenChange`). Focus MUST move into the popover when it opens and return to the button when it closes.
+
+With `filters.onClear`, the popover SHALL show a clear button after the content, separated from it, with `clearLabel` as its text. Pressing it MUST call `onClear()` once, with no arguments, and MUST NOT do anything else: the table does not change `activeCount`, the search, the page or any other state, and does not close the popover. Without `onClear` there MUST be no clear button.
+
+The clear button MUST NOT depend on `activeCount`. With `clearDisabled`, it MUST be announced as disabled and MUST NOT call `onClear`, and it MUST stay focusable, so that disabling it in response to a press does not lose the keyboard focus.
 
 #### Scenario: Consumer filters
 - **WHEN** the user presses the filters button of a table with `filters={{ label: "Filters", content: <StatusFilter /> }}`
-- **THEN** a popover opens with the consumer's `StatusFilter`, and pressing Escape closes it and returns focus to the button
+- **THEN** a popover opens with the consumer's `StatusFilter` and no clear button, and pressing Escape closes it and returns focus to the button
+
+#### Scenario: Clear pressed
+- **WHEN** the user opens the popover of a table with `filters={{ label: "Filters", content: <StatusFilter />, activeCount: 2, onClear, clearLabel: "Clear filters" }}` and presses "Clear filters"
+- **THEN** `onClear` is called once with no arguments, the popover stays open, and the badge still shows 2 until the consumer passes another `activeCount`
+
+#### Scenario: Clear and close
+- **WHEN** the consumer controls `open` and sets it to `false` in `onClear`
+- **THEN** pressing the clear button closes the popover and focus returns to the filters button
+
+#### Scenario: Nothing to clear
+- **WHEN** `onClear` is given and `activeCount` is `0` or not given
+- **THEN** the clear button is shown and enabled
+
+#### Scenario: Disabled after clearing
+- **WHEN** the consumer sets `clearDisabled` to `true` in response to `onClear`
+- **THEN** the button keeps the focus, is announced as disabled, and pressing it again does not call `onClear`
+
+#### Scenario: Filters inside a form
+- **WHEN** `filters.content` and the clear button are inside a form
+- **THEN** pressing the clear button does not submit it
 
 ### Requirement: Column visibility
 `columnToggle` SHALL render an icon button, named by the required `label`, that opens a menu with one checkbox item per `hideable` column, named by the column `label`. Toggling an item MUST show or hide that column, its header and its cells. A group whose leaf columns are all hidden MUST disappear. The visibility state is controllable (`value`, `defaultValue`, `onChange`).
@@ -299,6 +323,7 @@ Every state slice (search value, sorting, pagination, selection, column visibili
 `DataTable` SHALL NOT render any text of its own, visible or accessible, in any language. The texts each feature needs MUST be required by TypeScript when the feature is on:
 - `search`: `label`, `submitLabel`, `clearLabel`;
 - `reload`, `filters` and `columnToggle`: `label`;
+- `filters.onClear`: `filters.clearLabel`;
 - `sorting`: `sortLabel`;
 - `selection`: `selectRowLabel`; `selectAllLabel` in multiple mode; `actionsLabel` with actions;
 - `expansion`: `expandLabel`;
@@ -314,6 +339,10 @@ For untyped JavaScript, a missing required text MUST log one development warning
 - **WHEN** `search={{ label: "Search" }}` is written in TypeScript
 - **THEN** TypeScript reports that `submitLabel` and `clearLabel` are missing
 
+#### Scenario: Clear without its text
+- **WHEN** `filters` has `onClear` and no `clearLabel`
+- **THEN** TypeScript reports that `clearLabel` is missing, and in untyped JavaScript one development warning names `filters.clearLabel`
+
 ### Requirement: Independent features
 Every feature and layout option SHALL be independent: turning one on MUST NOT turn on, turn off or change the default of another. For example, `selection` does not enable pagination, `pagination` does not enable search, `manual` on one feature does not make another manual, and `highlight` does not enable `hover`.
 
@@ -324,7 +353,7 @@ Every feature and layout option SHALL be independent: turning one on MUST NOT tu
 ### Requirement: Responsive layout
 The header, toolbar and pagination SHALL adapt to the table's own width (container queries), not the viewport's. Below the medium container size, the search input MUST take the whole toolbar row with the buttons below it, and the pagination navigation MUST span its row.
 
-The scroll container SHALL show a shadow at each inline edge that hides content, placed next to the pinned columns and mirrored in RTL.
+The scroll container SHALL show a shadow at each inline edge that hides content, placed next to the pinned columns and mirrored in RTL. The shadows MUST NOT cover the scrollbars.
 
 When the pinned columns would take more than half of the container's width, the pinned data columns MUST scroll with the rest while the selection, expand and actions columns stay pinned; if those still take more than half, every column MUST scroll. The pinning state MUST NOT change, and pinning MUST apply again when the table is wide enough.
 
@@ -335,6 +364,10 @@ When the pinned columns would take more than half of the container's width, the 
 #### Scenario: Layout follows the table width
 - **WHEN** a table is rendered in a 360px-wide box on a wide screen
 - **THEN** its search input takes the whole toolbar row and the buttons wrap below it
+
+#### Scenario: Shadow next to the scrollbar
+- **WHEN** a table scrolls in both axes and its inline end hides content
+- **THEN** the shadow ends where the vertical scrollbar starts, and the scrollbar keeps its color
 
 ### Requirement: Keyboard and assistive technology support
 While the scroll container overflows, it SHALL be a focusable `region` named like the table. Its `scroll-padding` MUST keep focused content clear of the pinned columns and of the sticky header.

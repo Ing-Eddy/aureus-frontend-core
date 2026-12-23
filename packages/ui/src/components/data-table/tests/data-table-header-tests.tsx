@@ -1,7 +1,11 @@
-import { screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { type FormEvent, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { TooltipProvider } from "@/shadcn/ui/tooltip";
+import { DataTable } from "..";
 import type { DataTableColumn } from "../types";
-import { type Person, renderTable, searchTexts } from "./render-data-table";
+import { type Person, people, personColumns, renderTable, searchTexts } from "./render-data-table";
 
 const toolbarControls = () => {
   const header = document.querySelector('[data-slot="data-table-header"]') as HTMLElement;
@@ -115,6 +119,11 @@ describe("header", () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it("the filters popover is named by the label", () => {
+    renderTable({ filters: { label: "Filters", content: <p>Status filter</p>, open: true } });
+    expect(screen.getByRole("dialog", { name: "Filters" })).toBeTruthy();
+  });
+
   it("filters open is controlled", () => {
     renderTable({ filters: { label: "Filters", content: <p>Status filter</p>, open: true } });
     expect(screen.getByText("Status filter")).toBeTruthy();
@@ -178,5 +187,154 @@ describe("header", () => {
     expect(screen.getByRole("button", { name: "Columns" }).hasAttribute("aria-describedby")).toBe(
       false,
     );
+  });
+});
+
+const filtersBase = { label: "Filters", content: <p>Status filter</p> };
+
+/** Clears a count of 2, then disables the clear button. */
+function ClearThenDisable({ onClear }: { onClear: () => void }) {
+  const [count, setCount] = useState(2);
+  return (
+    <DataTable
+      data={people(2)}
+      columns={personColumns}
+      aria-label="People"
+      filters={{
+        ...filtersBase,
+        activeCount: count,
+        onClear: () => {
+          onClear();
+          setCount(0);
+        },
+        clearLabel: "Clear filters",
+        clearDisabled: count === 0,
+      }}
+    />
+  );
+}
+
+/** Closes the popover, whose state it owns, from the clear button. */
+function ClearAndClose() {
+  const [open, setOpen] = useState(false);
+  return (
+    <DataTable
+      data={people(2)}
+      columns={personColumns}
+      aria-label="People"
+      filters={{
+        ...filtersBase,
+        open,
+        onOpenChange: setOpen,
+        onClear: () => setOpen(false),
+        clearLabel: "Clear filters",
+      }}
+    />
+  );
+}
+
+describe("clear button of the filters popover", () => {
+  const clearButton = () =>
+    screen.getByRole<HTMLButtonElement>("button", { name: "Clear filters" });
+
+  it("is not rendered without onClear", () => {
+    renderTable({ filters: { ...filtersBase, activeCount: 2, open: true } });
+    expect(screen.getByText("Status filter")).toBeTruthy();
+    const popover = document.querySelector('[data-slot="popover-content"]') as HTMLElement;
+    expect(within(popover).queryByRole("button")).toBeNull();
+  });
+
+  it("comes after the content, and only calls onClear, with no arguments", async () => {
+    const onClear = vi.fn();
+    const onOpenChange = vi.fn();
+    const onValueChange = vi.fn();
+    const { user } = renderTable({
+      search: { ...searchTexts, defaultValue: "Ada", onValueChange },
+      filters: {
+        ...filtersBase,
+        activeCount: 2,
+        onClear,
+        clearLabel: "Clear filters",
+        onOpenChange,
+      },
+    });
+    const trigger = screen.getByRole("button", { name: "Filters" });
+    await user.click(trigger);
+    onOpenChange.mockClear();
+    const clear = clearButton();
+    const position = screen.getByText("Status filter").compareDocumentPosition(clear);
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await user.click(clear);
+    expect(onClear.mock.calls).toEqual([[]]);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(screen.getByText("Status filter")).toBeTruthy();
+    const description = trigger.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(description)?.textContent).toBe("2");
+  });
+
+  it.each([undefined, 0])("does not depend on activeCount (%s)", async (activeCount) => {
+    const onClear = vi.fn();
+    const { user } = renderTable({
+      filters: { ...filtersBase, open: true, activeCount, onClear, clearLabel: "Clear filters" },
+    });
+    await user.click(clearButton());
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not submit a form around the table", async () => {
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    const onClear = vi.fn();
+    render(
+      <TooltipProvider>
+        <form onSubmit={onSubmit}>
+          <DataTable
+            data={people(2)}
+            columns={personColumns}
+            aria-label="People"
+            filters={{ ...filtersBase, open: true, onClear, clearLabel: "Clear filters" }}
+          />
+        </form>
+      </TooltipProvider>,
+    );
+    const clear = clearButton();
+    await userEvent.setup().click(clear);
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(clear.type).toBe("button");
+  });
+
+  it("with clearDisabled after clearing, it keeps the focus and ignores presses", async () => {
+    const onClear = vi.fn();
+    render(
+      <TooltipProvider>
+        <ClearThenDisable onClear={onClear} />
+      </TooltipProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    const clear = clearButton();
+    expect(clear.getAttribute("aria-disabled")).not.toBe("true");
+    clear.focus();
+    await user.keyboard("{Enter}");
+    expect(clear.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(clear);
+    await user.keyboard("{Enter} ");
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes from onClear when open is controlled, returning focus to the button", async () => {
+    render(
+      <TooltipProvider>
+        <ClearAndClose />
+      </TooltipProvider>,
+    );
+    const user = userEvent.setup();
+    const trigger = screen.getByRole("button", { name: "Filters" });
+    await user.click(trigger);
+    await user.click(clearButton());
+    expect(screen.queryByText("Status filter")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
   });
 });
