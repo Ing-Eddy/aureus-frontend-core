@@ -1,5 +1,11 @@
 # @aureus-core/ui
 
+## 1.2.1
+
+### Patch Changes
+
+- ce89a93: `DataTable`: the row actions menu is as wide as its longest item, so a label no longer wraps onto two lines.
+
 ## 1.2.0
 
 ### Minor Changes
