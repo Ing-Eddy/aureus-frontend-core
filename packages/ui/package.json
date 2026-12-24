@@ -1,6 +1,6 @@
 {
   "name": "@aureus-core/ui",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "shadcn/ui base layer and custom React components for Aureus projects",
   "license": "MIT",
   "type": "module",
