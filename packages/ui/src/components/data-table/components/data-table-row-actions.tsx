@@ -33,7 +33,8 @@ export function DataTableRowActions<TData extends RowData>({
           <EllipsisIcon aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      {/* As wide as its longest item: by default it takes the width of its trigger, an icon. */}
+      <DropdownMenuContent align="end" className="w-auto">
         {items.map((item) => (
           <DropdownMenuItem
             key={item.id}

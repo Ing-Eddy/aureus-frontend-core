@@ -576,6 +576,12 @@ export const ExpandableRows: Story = {
         items: () => [
           { id: "edit", label: "Edit", icon: <PencilIcon />, onSelect: () => {} },
           {
+            id: "permissions",
+            label: "Change permissions",
+            icon: <PencilIcon />,
+            onSelect: () => {},
+          },
+          {
             id: "remove",
             label: "Remove",
             icon: <TrashIcon />,
@@ -594,7 +600,12 @@ export const ExpandableRows: Story = {
       canvas.getByRole("button", { name: "Hide details of Ada Lovelace" }),
     ).toHaveAttribute("aria-expanded", "true");
     await userEvent.click(canvas.getByRole("button", { name: "Actions for Ada Lovelace" }));
-    await expect(await body().findByRole("menuitem", { name: "Edit" })).toBeInTheDocument();
+    const edit = await body().findByRole("menuitem", { name: "Edit" });
+    await expect(edit).toBeInTheDocument();
+    // The menu fits its longest label: it stays on one line, whole.
+    const permissions = body().getByRole("menuitem", { name: "Change permissions" });
+    await expect(permissions.offsetHeight).toBe(edit.offsetHeight);
+    await expect(permissions.scrollWidth).toBeLessThanOrEqual(permissions.clientWidth);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(body().queryByRole("menu")).toBeNull());
   },
